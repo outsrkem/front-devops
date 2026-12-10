@@ -1,11 +1,14 @@
+<!-- src/views/apigw/lcCaCert.vue -->
 <template>
     <div class="settings-container border_red" style="min-width: 1200px">
         <el-card class="box-card">
-            <div class="clearfix my_refresh">
-                <el-row>
-                    <el-button type="primary" @click="handleAdd">新增CA证书</el-button>
+            <div class="my_refresh">
+                <el-space>
+                    <el-button type="primary" @click="handleAdd">新增后端负载CA证书</el-button>
+                </el-space>
+                <el-space>
                     <el-button type="primary" :icon="Refresh" @click="onRefresh" :loading="loading" style="margin-left: 10px">刷新</el-button>
-                </el-row>
+                </el-space>
             </div>
             <MyTable :data="caList" :columns="columns" v-loading="loading">
                 <template #name="{ row }">
@@ -37,7 +40,6 @@
             </MyTable>
             <Pagination :pageTotal="pageTotal" :pageSize="pageSize" @CurrentChange="onCurrentChange" @SizeChange="onSizeChange" />
         </el-card>
-
         <!-- 新增/编辑证书弹窗 -->
         <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑CA证书' : '新增CA证书'" width="720px" @close="resetForm">
             <el-form :model="formData" label-width="110px" ref="formRef">
@@ -65,16 +67,15 @@ xxxxxxxxxxxx
         </el-dialog>
     </div>
 </template>
-
 <script>
-import MyTable from "../../components/MyTable/MyTable.vue";
+import { ElMessageBox } from "element-plus";
 import { Refresh } from "@element-plus/icons-vue";
-import Pagination from "@/components/pagination/pagination.vue";
-import { formatTime } from "@/utils/date.js";
-import { ListlcCa, CreatelcCa, UpdatelcCa, DeletelcCa } from "../../api/apigw.js";
+import MyTable from "../../components/MyTable/MyTable.vue";
+import Pagination from "../../components/pagination/pagination.vue";
+import { formatTime } from "../../utils/date.js";
 import { withDelay, convertToLimitOffset } from "../../utils/common.js";
-import { ElMessage, ElMessageBox } from "element-plus";
-
+import { notify } from "../../utils/notify.ts";
+import { ListlcCa, CreatelcCa, UpdatelcCa, DeletelcCa } from "../../api/apigw.js";
 export default {
     name: "LoadChannelCaIndex",
     components: {
@@ -179,10 +180,10 @@ export default {
             this.dialogVisible = true;
         },
         handleDelete(row) {
-            ElMessageBox.confirm(`确定删除证书【${row.name}】？`, "提示", { type: "warning" })
+            ElMessageBox.confirm(`确定删除证书「${row.name}」？`, "提示", { type: "warning" })
                 .then(async () => {
                     await DeletelcCa(row.id);
-                    ElMessage.success("删除成功");
+                    notify.success({ title: "删除成功" });
                     this.onRefresh();
                 })
                 .catch(() => {});
@@ -203,16 +204,15 @@ export default {
             // 新建：必须填写证书内容
             if (!this.isEdit) {
                 if (!this.formData.pemText?.trim()) {
-                    ElMessage.warning("新增证书需要填写PEM证书内容");
+                    notify.warning({ title: "新增证书需要填写PEM证书内容" });
                     return;
                 }
                 const pemReg = /-----BEGIN CERTIFICATE-----[\s\S]*?-----END CERTIFICATE-----/;
                 if (!pemReg.test(this.formData.pemText)) {
-                    ElMessage.warning("请粘贴完整PEM证书，包含首尾标记");
+                    notify.warning({ title: "请粘贴完整PEM证书，包含首尾标记" });
                     return;
                 }
             }
-
             this.submitLoading = true;
             try {
                 const payload = {
@@ -223,7 +223,7 @@ export default {
                 if (pemVal) {
                     const pemReg = /-----BEGIN CERTIFICATE-----[\s\S]*?-----END CERTIFICATE-----/;
                     if (!pemReg.test(pemVal)) {
-                        ElMessage.warning("请粘贴完整PEM证书，包含首尾标记");
+                        notify.warning({ title: "请粘贴完整PEM证书，包含首尾标记" });
                         this.submitLoading = false;
                         return;
                     }
@@ -232,34 +232,24 @@ export default {
                         content: base64Content,
                     };
                 }
-
                 if (this.isEdit) {
                     await UpdatelcCa(this.formData.id, payload);
-                    ElMessage.success("编辑成功");
+                    notify.success({ title: "编辑成功" });
                 } else {
                     await CreatelcCa(payload);
-                    ElMessage.success("新增成功");
+                    notify.success({ title: "新增成功" });
                 }
                 this.dialogVisible = false;
                 this.onRefresh();
             } catch (err) {
-                ElMessage.error(err?.message || "操作失败");
+                notify.error({ title: err?.message || "操作失败" });
             } finally {
                 this.submitLoading = false;
             }
         },
     },
     created() {
-        this.$globalBus.emit("updateActivePath", "/apigw/cert");
         this.LoadCaList(this.pageSize, this.page);
     },
 };
 </script>
-
-<style scoped lang="less">
-.my_refresh {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-</style>

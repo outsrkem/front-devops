@@ -52,12 +52,14 @@
 </template>
 
 <script>
-import MyTable from "../../components/MyTable/MyTable.vue";
 import { Refresh } from "@element-plus/icons-vue";
-import Pagination from "@/components/pagination/pagination.vue";
+import MyTable from "../../components/MyTable/MyTable.vue";
+import Pagination from "../../components/pagination/pagination.vue";
 import EditPolicies from "./editPolicies.vue";
 import { GetPolicies, CreatePolicy, DeletePolicy } from "../../api";
 import { withDelay } from "../../utils/common.js";
+import { notify } from "../../utils/notify";
+
 export default {
     name: "PoliciesIndex",
     components: {
@@ -108,26 +110,26 @@ export default {
             const paths = { sid: this.$route.params.sid };
             DeletePolicy(paths, data)
                 .then(() => {
-                    this.$notify({ title: "删除成功", duration: 2000, type: "success" });
+                    notify({ title: "删除成功", duration: 2000, type: "success" });
                     this.deleteDialog = false;
                     this.onRefresh();
                 })
                 .catch((err) => {
                     let msg = err.data;
-                    this.$notify({ title: "删除失败", duration: 5000, message: msg, type: "error" });
+                    notify({ title: "删除失败", duration: 5000, message: msg, type: "error" });
                 });
         },
         loadCreatePolicy: function (body) {
             const paths = { sid: this.$route.params.sid };
             CreatePolicy(paths, body)
                 .then(() => {
-                    this.$notify({ title: "创建成功", duration: 2000, type: "success" });
+                    notify({ title: "创建成功", duration: 2000, type: "success" });
                     this.dialogVisible = false;
                     this.onRefresh();
                 })
                 .catch((err) => {
                     let msg = err.data;
-                    this.$notify({ title: "创建失败", duration: 5000, message: msg, type: "error" });
+                    notify({ title: "创建失败", duration: 5000, message: msg, type: "error" });
                 });
         },
         onOpenCreatePolicies() {
@@ -164,7 +166,7 @@ export default {
                 let body = { policy: { ids: policie_id } };
                 this.loadDeletePolicy(body);
             } else {
-                this.$notify({ title: "请完整输入“DELETE”", duration: 5000, type: "error" });
+                notify({ title: "请完整输入“DELETE”", duration: 5000, type: "error" });
                 return;
             }
         },

@@ -1,3 +1,4 @@
+<!-- src/views/apigw/lcCaCert.vue -->
 <template>
     <div class="settings-container border_red" style="min-width: 1200px">
         <el-card class="box-card">
@@ -7,7 +8,7 @@
                         <el-option label="全部分组" value="all" />
                         <el-option v-for="item in groupList" :key="item.id" :label="item.name" :value="item.id" />
                     </el-select>
-                    <el-button type="primary" @click="openCreateDialog">新建</el-button>
+                    <el-button type="primary" @click="openGroupSelectDialog">新建</el-button>
                     <el-button text bg type="primary" @click="batchOffline">下线</el-button>
                     <el-button text bg type="primary" @click="batchPublish">发布</el-button>
                 </el-space>
@@ -55,18 +56,30 @@
             </MyTable>
             <Pagination :pageTotal="pageTotal" :pageSize="pageSize" @CurrentChange="onCurrentChange" @SizeChange="onSizeChange" />
         </el-card>
-
+        <!-- 选择分组弹窗 -->
+        <el-dialog v-model="groupSelectVisible" title="选择 API 分组" width="420px" @close="resetGroupSelect">
+            <el-select v-model="createGroupId" placeholder="请选择分组" style="width: 100%">
+                <el-option v-for="item in groupList" :key="item.id" :label="item.name" :value="item.id" />
+            </el-select>
+            <div style="display: flex; justify-content: center; gap: 12px; margin-top: 20px">
+                <el-button style="width: 50%" @click="groupSelectVisible = false">取消</el-button>
+                <el-button type="primary" :disabled="!createGroupId" style="width: 50%" @click="confirmGroupSelect">确认</el-button>
+            </div>
+        </el-dialog>
         <!-- 新建/编辑弹窗 -->
         <el-dialog v-model="dialogVisible" :title="dialogTitle" width="700px" @close="resetForm">
             <el-form ref="formRef" :model="formData" label-width="120px">
+                <el-form-item label="所属分组">
+                    <el-input :value="currentGroupName" disabled></el-input>
+                </el-form-item>
                 <el-form-item label="接口名称" prop="name">
                     <el-input v-model="formData.name" placeholder="请输入接口名称"></el-input>
                 </el-form-item>
                 <el-form-item label="请求协议" prop="protocol">
-                    <el-select v-model="formData.protocol">
-                        <el-option label="HTTP" value="HTTP"></el-option>
-                        <el-option label="HTTPS" value="HTTPS"></el-option>
-                    </el-select>
+                    <el-radio-group v-model="formData.protocol">
+                        <el-radio border value="HTTP">HTTP</el-radio>
+                        <el-radio border value="HTTPS">HTTPS</el-radio>
+                    </el-radio-group>
                 </el-form-item>
                 <el-form-item label="请求方法" prop="method">
                     <el-select v-model="formData.method">
@@ -84,24 +97,29 @@
                     <el-input v-model="formData.req_uri"></el-input>
                 </el-form-item>
                 <el-form-item label="后端URI" prop="backend_uri">
-                    <el-input v-model="formData.backend_uri" placeholder="/"></el-input>
+                    <el-input v-model="formData.backend_uri" placeholder="请输入后端URI或留空"></el-input>
                 </el-form-item>
                 <el-form-item label="认证方式" prop="auth">
-                    <el-select v-model="formData.auth">
-                        <el-option label="UIAS" value="UIAS"></el-option>
-                        <el-option label="TOKEN" value="TOKEN"></el-option>
-                        <el-option label="NONE" value="NONE"></el-option>
-                    </el-select>
+                    <el-radio-group v-model="formData.auth">
+                        <el-radio border value="UIAS">UIAS</el-radio>
+                        <el-radio border value="TOKEN">TOKEN</el-radio>
+                        <el-radio border value="NONE">NONE</el-radio>
+                    </el-radio-group>
                 </el-form-item>
                 <el-form-item label="匹配模式" prop="mode">
-                    <el-select v-model="formData.mode">
-                        <el-option label="前缀匹配" value="PREFIX"></el-option>
-                        <el-option label="精确匹配" value="EXACT"></el-option>
-                    </el-select>
+                    <el-radio-group v-model="formData.mode">
+                        <el-radio border value="PREFIX">前缀匹配</el-radio>
+                        <el-radio border value="EXACT">精确匹配</el-radio>
+                    </el-radio-group>
                 </el-form-item>
                 <el-form-item label="负载通道" prop="lc_id">
                     <el-select v-model="formData.lc_id" placeholder="请选择负载通道" style="width: 100%">
-                        <el-option v-for="item in lcList" :key="item.id" :label="item.name" :value="item.id"></el-option>
+                        <el-option v-for="item in lcList" :key="item.id" :label="item.name" :value="item.id">
+                            <span style="float: left">{{ item.name }}</span>
+                            <span style="float: right; color: var(--el-text-color-secondary); font-size: 13px">
+                                {{ item.backend || "-" }}
+                            </span>
+                        </el-option>
                     </el-select>
                 </el-form-item>
                 <el-form-item label="限流值" prop="rate_limit">
@@ -115,15 +133,15 @@
         </el-dialog>
     </div>
 </template>
-
 <script>
-import MyTable from "../../components/MyTable/MyTable.vue";
+import { ElMessageBox } from "element-plus";
 import { Refresh } from "@element-plus/icons-vue";
-import Pagination from "@/components/pagination/pagination.vue";
-import { formatTime } from "@/utils/date.js";
-import { ListApiInterface, ApiLifecycle, ListApiGroup, ListLoadChannel } from "../../api/apigw.js";
-import { CreateApiInterface, DeleteApiInterface, UpdateApiInterface } from "../../api/apigw.js";
+import MyTable from "../../components/MyTable/MyTable.vue";
+import Pagination from "../../components/pagination/pagination.vue";
+import { formatTime } from "../../utils/date.js";
 import { withDelay, convertToLimitOffset } from "../../utils/common.js";
+import { notify } from "../../utils/notify";
+import { ListApiInterface, ApiLifecycle, ListApiGroup, ListLoadChannel, CreateApiInterface, DeleteApiInterface, UpdateApiInterface } from "../../api/apigw.js";
 export default {
     name: "ApiInterfaceIndex",
     components: {
@@ -137,20 +155,27 @@ export default {
     },
     data() {
         return {
+            ALL_SCOPE_PLACEHOLDER_GID: "8591393e2e9f0000000040d37d6ddd02",
             apiInterfaceList: [],
             groupList: [],
             lcList: [],
-            selectedGroupId: "all",
+            // 初始为空，待分组加载后设为第一个分组；用户可切到 "all" 查全量
+            selectedGroupId: "",
             loading: true,
             page: 1,
             pageSize: 10,
             pageTotal: 0,
+            // 分组选择弹窗
+            groupSelectVisible: false,
+            createGroupId: "",
             //弹窗相关
             dialogVisible: false,
             dialogTitle: "新建接口",
             formRef: null,
             submitLoading: false,
             editRowId: "", //编辑时当前行ID
+            // 新建时选中的分组ID
+            currentCreateGroupId: "",
             formData: {
                 name: "",
                 protocol: "",
@@ -175,6 +200,26 @@ export default {
             ],
         };
     },
+    computed: {
+        // 当前新建/编辑弹窗显示的分组名称
+        currentGroupName() {
+            if (this.editRowId) {
+                // 编辑时优先用行数据里的分组
+                const row = this.apiInterfaceList.find((r) => r.id === this.editRowId);
+                if (row && row.group_id) {
+                    const g = this.groupList.find((item) => item.id === row.group_id);
+                    return g ? g.name : row.group_id;
+                }
+                return "-";
+            }
+            // 新建时用选中的分组
+            if (this.currentCreateGroupId) {
+                const g = this.groupList.find((item) => item.id === this.currentCreateGroupId);
+                return g ? g.name : this.currentCreateGroupId;
+            }
+            return "-";
+        },
+    },
     methods: {
         async LoadGroupOptions() {
             try {
@@ -183,15 +228,17 @@ export default {
             } catch (err) {
                 this.groupList = [];
             } finally {
+                // 默认选第一个分组；无分组则回退到 all
+                if (!this.selectedGroupId) {
+                    this.selectedGroupId = this.groupList.length > 0 ? this.groupList[0].id : "all";
+                }
                 this.loading = false;
                 this.LoadInterfaceList(this.pageSize, this.page);
             }
         },
         async LoadLcOptions() {
             try {
-                // 调用新接口 ListLoadChannel
                 const res = await ListLoadChannel(convertToLimitOffset(1, 100));
-                // 只筛选状态1正常通道
                 const allItems = res.payload.items || [];
                 this.lcList = allItems.filter((item) => item.status === 1);
             } catch (err) {
@@ -200,9 +247,15 @@ export default {
         },
         async LoadInterfaceList(pageSize, page) {
             this.loading = true;
-            const params = convertToLimitOffset(page, pageSize);
+            let params = convertToLimitOffset(page, pageSize);
+            let groupId = this.selectedGroupId;
+            // 空或 all 都走全量
+            if (!groupId || groupId === "all") {
+                groupId = this.ALL_SCOPE_PLACEHOLDER_GID;
+                params = { ...params, scope: "all" };
+            }
             try {
-                const res = await withDelay(() => ListApiInterface(params));
+                const res = await withDelay(() => ListApiInterface(groupId, params));
                 this.apiInterfaceList = res.payload.items || [];
                 this.pageTotal = res.payload.page_info.total;
             } catch (err) {
@@ -220,7 +273,6 @@ export default {
             if (!time) return "-";
             return formatTime(time);
         },
-        // 发布状态文字映射
         getPublishText(val) {
             const map = {
                 0: "未发布",
@@ -230,7 +282,6 @@ export default {
             };
             return map[val] || "-";
         },
-        // 发布状态圆点class
         getPublishDotClass(val) {
             const map = {
                 0: "dot-gray",
@@ -256,7 +307,7 @@ export default {
             this.LoadInterfaceList(pageSize, 1);
         },
         handlePublish(row) {
-            this.$confirm("确认要发布该接口吗？", "提示", {
+            ElMessageBox.confirm("确认要发布该接口吗？", "提示", {
                 confirmButtonText: "确定",
                 cancelButtonText: "取消",
                 type: "warning",
@@ -266,16 +317,16 @@ export default {
                     const data = { publish: 2 };
                     try {
                         await ApiLifecycle(paths, data);
-                        this.$notify({ title: "发布成功", type: "success", duration: 2000 });
+                        notify.success({ title: "发布成功" });
                         this.onRefresh();
                     } catch (err) {
-                        this.$notify({ title: "发布失败", message: err?.data || err, type: "error", duration: 5000 });
+                        notify.error({ title: "发布失败", message: err?.data || err, duration: 5000 });
                     }
                 })
                 .catch(() => {});
         },
         handleOffline(row) {
-            this.$confirm("确认要下线该接口吗？", "提示", {
+            ElMessageBox.confirm("确认要下线该接口吗？", "提示", {
                 confirmButtonText: "确定",
                 cancelButtonText: "取消",
                 type: "warning",
@@ -285,23 +336,35 @@ export default {
                     const data = { publish: 3 };
                     try {
                         await ApiLifecycle(paths, data);
-                        this.$notify({ title: "下线成功", type: "success", duration: 2000 });
+                        notify.success({ title: "下线成功" });
                         this.onRefresh();
                     } catch (err) {
-                        this.$notify({ title: "下线失败", message: err?.data || err, type: "error", duration: 5000 });
+                        notify.error({ title: "下线失败", message: err?.data || err });
                     }
                 })
                 .catch(() => {});
         },
-        // 批量操作预留（你后续可扩展）
         batchPublish() {
-            this.$message.info("批量发布待实现");
+            notify.info({ title: "批量发布待实现" });
         },
         batchOffline() {
-            this.$message.info("批量下线待实现");
+            notify.info({ title: "批量下线待实现" });
         },
-
-        // ========== 新建编辑弹窗 ==========
+        // ========== 新建：先选分组 ==========
+        openGroupSelectDialog() {
+            this.createGroupId = "";
+            this.groupSelectVisible = true;
+        },
+        resetGroupSelect() {
+            this.createGroupId = "";
+        },
+        confirmGroupSelect() {
+            if (!this.createGroupId) return;
+            this.currentCreateGroupId = this.createGroupId;
+            this.groupSelectVisible = false;
+            // 进入新建接口弹窗
+            this.openCreateDialog();
+        },
         openCreateDialog() {
             this.dialogTitle = "新建接口";
             this.editRowId = "";
@@ -342,44 +405,43 @@ export default {
             this.submitLoading = true;
             try {
                 if (!this.editRowId) {
-                    // 新建
-                    await CreateApiInterface(this.selectedGroupId, this.formData);
-                    this.$notify({ title: "新建成功", type: "success" });
+                    // 新建时使用选中的分组ID
+                    await CreateApiInterface(this.currentCreateGroupId, this.formData);
+                    notify.success({ title: "新建成功" });
                 } else {
-                    // 编辑
                     await UpdateApiInterface(this.editRowId, this.formData);
-                    this.$notify({ title: "编辑成功", type: "success" });
+                    notify.success({ title: "编辑成功" });
                 }
                 this.dialogVisible = false;
                 this.onRefresh();
             } catch (err) {
-                this.$notify({ title: "操作失败", message: err?.data || err, type: "error", duration: 5000 });
+                notify.error({ title: "操作失败", message: err?.message || err });
             } finally {
                 this.submitLoading = false;
             }
         },
-
-        // 删除
         handleDelete(row) {
-            this.$confirm(`确认删除接口【${row.name}】？删除后无法恢复`, "警告", {
+            ElMessageBox.confirm(`确认删除接口「${row.name}」？删除后无法恢复`, "警告", {
                 type: "error",
             })
                 .then(async () => {
-                    await DeleteApiInterface(row.id);
-                    this.$notify({ title: "删除成功", type: "success" });
-                    this.onRefresh();
+                    try {
+                        await DeleteApiInterface(row.id);
+                        notify.success({ title: "删除成功" });
+                        this.onRefresh();
+                    } catch (err) {
+                        notify.error({ title: "删除失败", message: err?.message || "" });
+                    }
                 })
                 .catch(() => {});
         },
     },
     created() {
-        this.$globalBus.emit("updateActivePath", "/apigw/apis");
         this.LoadGroupOptions();
         this.LoadLcOptions();
     },
 };
 </script>
-
 <style scoped lang="less">
 .status-item {
     gap: 6px;

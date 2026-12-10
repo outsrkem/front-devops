@@ -64,12 +64,13 @@
 </template>
 
 <script>
-import MyTable from "../../components/MyTable/MyTable.vue";
 import { Refresh } from "@element-plus/icons-vue";
-import Pagination from "@/components/pagination/pagination.vue";
+import MyTable from "../../components/MyTable/MyTable.vue";
+import Pagination from "../../components/pagination/pagination.vue";
 import EditAction from "./editAction.vue";
 import { withDelay, convertToLimitOffset } from "../../utils/common.js";
 import { GetActions, CreateAction, DeleteAction } from "../../api";
+import { notify } from "../../utils/notify";
 
 export default {
     name: "ActionsIndex",
@@ -119,7 +120,7 @@ export default {
             const paths = { sid: this.$route.params.sid };
             CreateAction(paths, body)
                 .then(() => {
-                    this.$notify({ title: "创建成功", duration: 2000, type: "success" });
+                    notify({ title: "创建成功", duration: 2000, type: "success" });
                     this.dialogVisible = false;
                     this.onRefresh();
                 })
@@ -130,20 +131,20 @@ export default {
                     }
                     this.notify = true;
                     console.log(msg);
-                    this.notification = this.$notify({ title: "创建失败", duration: 5000, message: msg, type: "error" });
+                    this.notification = notify({ title: "创建失败", duration: 5000, message: msg, type: "error" });
                 });
         },
         loadDeleteAction: function (data) {
             const paths = { sid: this.$route.params.sid };
             DeleteAction(paths, data)
                 .then(() => {
-                    this.$notify({ title: "删除成功", duration: 2000, type: "success" });
+                    notify({ title: "删除成功", duration: 2000, type: "success" });
                     this.deleteDialog = false;
                     this.onRefresh();
                 })
                 .catch((err) => {
                     let msg = err.data;
-                    this.$notify({ title: "删除失败", duration: 5000, message: msg, type: "error" });
+                    notify({ title: "删除失败", duration: 5000, message: msg, type: "error" });
                 });
         },
         onSelectService() {
@@ -188,7 +189,7 @@ export default {
                 let body = { action: { ids: action_id } };
                 this.loadDeleteAction(body);
             } else {
-                this.$notify({ title: "请完整输入“DELETE”", duration: 5000, type: "error" });
+                notify({ title: "请完整输入“DELETE”", duration: 5000, type: "error" });
                 return;
             }
         },

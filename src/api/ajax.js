@@ -1,4 +1,4 @@
-import request from "@/utils/request.js";
+import request from "../utils/request.js";
 
 /**
  * 请求函数模块 ajax 封装

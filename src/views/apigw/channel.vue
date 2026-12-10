@@ -1,11 +1,14 @@
+<!-- src/views/apigw/channel.vue -->
 <template>
     <div class="settings-container border_red" style="min-width: 1200px">
         <el-card class="box-card">
-            <div class="clearfix my_refresh">
-                <el-row>
-                    <el-button type="primary" @click="handleAdd">新增通道</el-button>
+            <div class="my_refresh">
+                <el-space>
+                    <el-button type="primary" @click="handleAdd">新增负载通道</el-button>
+                </el-space>
+                <el-space>
                     <el-button type="primary" :icon="Refresh" @click="onRefresh" :loading="loading" style="margin-left: 10px">刷新</el-button>
-                </el-row>
+                </el-space>
             </div>
             <MyTable :data="channelList" :columns="columns" v-loading="loading">
                 <template #name="{ row }">
@@ -20,7 +23,12 @@
                 <template #hcinterval="{ row }"> {{ row.hcinterval }} ms </template>
                 <template #status="{ row }">
                     <el-tag :type="row.status === 1 ? 'success' : 'danger'">
-                        {{ row.status === 1 ? "正常" : "异常" }}
+                        {{ row.status === 1 ? "启用" : "停用" }}
+                    </el-tag>
+                </template>
+                <template #health="{ row }">
+                    <el-tag :type="healthTagType(row.health)">
+                        {{ healthLabel(row.health) }}
                     </el-tag>
                 </template>
                 <template #create_time="{ row }">
@@ -28,12 +36,14 @@
                 </template>
                 <template #operate="{ row }">
                     <el-button link type="primary" @click="handleEdit(row)">编辑</el-button>
+                    <el-button link :type="row.status === 1 ? 'danger' : 'success'" @click="handleToggleStatus(row)">
+                        {{ row.status === 1 ? "停用" : "启用" }}
+                    </el-button>
                     <el-button link type="danger" @click="handleDelete(row)">删除</el-button>
                 </template>
             </MyTable>
             <Pagination :pageTotal="pageTotal" :pageSize="pageSize" @CurrentChange="onCurrentChange" @SizeChange="onSizeChange" />
         </el-card>
-
         <!-- 新增/编辑弹窗 -->
         <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑通道' : '新增通道'" width="620px" @close="resetForm">
             <el-form :model="formData" label-width="140px" ref="formRef">
@@ -49,15 +59,9 @@
                 <el-form-item label="健康检查间隔(ms)" prop="hcinterval">
                     <el-input-number v-model="formData.hcinterval" :min="0" style="width: 100%" />
                 </el-form-item>
-                <el-form-item label="运行状态" prop="status">
-                    <el-radio-group v-model="formData.status">
-                        <el-radio :label="1">启用</el-radio>
-                        <el-radio :label="0">停用</el-radio>
-                    </el-radio-group>
-                </el-form-item>
                 <el-form-item label="后端CA证书">
                     <el-select v-model="formData.ca_cert.id" placeholder="不选择则不绑定证书" style="width: 100%" clearable>
-                        <el-option v-for="item in caCertList" :key="item.id" :value="item.name">
+                        <el-option v-for="item in caCertList" :key="item.id" :value="item.id" :label="item.name">
                             <span style="float: left">{{ item.name }}</span>
                             <span style="float: right; color: var(--el-text-color-secondary); font-size: 13px">
                                 {{ item.cert?.CN || "-" }}
@@ -73,15 +77,15 @@
         </el-dialog>
     </div>
 </template>
-
 <script>
-import MyTable from "../../components/MyTable/MyTable.vue";
+import { ElMessageBox } from "element-plus";
 import { Refresh } from "@element-plus/icons-vue";
-import Pagination from "@/components/pagination/pagination.vue";
-import { formatTime } from "@/utils/date.js";
-import { ListLoadChannel, CreateLoadChannel, UpdateLoadChannel, DeleteLoadChannel, ListlcCa } from "../../api/apigw.js";
+import MyTable from "../../components/MyTable/MyTable.vue";
+import Pagination from "../../components/pagination/pagination.vue";
+import { formatTime } from "../../utils/date.js";
 import { withDelay, convertToLimitOffset } from "../../utils/common.js";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { notify } from "../../utils/notify";
+import { ListLoadChannel, CreateLoadChannel, UpdateLoadChannel, DeleteLoadChannel, ListlcCa, UpdateChannelStatus } from "../../api/apigw.js";
 
 export default {
     name: "LoadChannelIndex",
@@ -108,24 +112,24 @@ export default {
             isEdit: false,
             submitLoading: false,
             formRef: null,
-            // 表单数据 适配后端请求体结构
+            // 表单数据 适配后端请求体结构（不再包含 status）
             formData: {
                 id: "",
                 name: "",
                 backend: "",
                 timeout: 3000,
                 hcinterval: 5000,
-                status: 1,
                 ca_cert: {
                     id: "",
                 },
             },
             columns: [
-                { label: "Name", slot: "name" },
-                { label: "Backend地址", slot: "backend" },
+                { label: "通道名称", slot: "name" },
+                { label: "后端地址", slot: "backend" },
                 { label: "超时时间", slot: "timeout" },
                 { label: "健康检查间隔", slot: "hcinterval" },
                 { label: "状态", slot: "status" },
+                { label: "健康检查", slot: "health" },
                 { label: "创建时间", slot: "create_time" },
                 { label: "操作", slot: "operate" },
             ],
@@ -157,6 +161,18 @@ export default {
         formatDate(time) {
             return formatTime(time);
         },
+        // 健康检查标签类型
+        healthTagType(h) {
+            if (h === "healthy") return "success";
+            if (h === "unhealthy") return "danger";
+            return "info"; // unknown 或缺失
+        },
+        // 健康检查标签文案
+        healthLabel(h) {
+            if (h === "healthy") return "健康";
+            if (h === "unhealthy") return "不健康";
+            return "未知";
+        },
         onSelectChannel(cid) {
             this.$router.push({ path: `/apigw/channel/${cid}` });
         },
@@ -181,17 +197,35 @@ export default {
         // 打开编辑弹窗
         handleEdit(row) {
             this.isEdit = true;
-            this.formData = JSON.parse(JSON.stringify(row));
+            const data = JSON.parse(JSON.stringify(row));
+            if (!data.ca_cert) {
+                data.ca_cert = { id: "" };
+            }
+            this.formData = data;
             this.dialogVisible = true;
+        },
+        // 启用/停用通道
+        handleToggleStatus(row) {
+            const nextStatus = row.status === 1 ? 0 : 1;
+            const actionText = nextStatus === 1 ? "启用" : "停用";
+            ElMessageBox.confirm(`确定${actionText}通道「${row.name}」？`, "提示", {
+                type: "warning",
+            })
+                .then(async () => {
+                    await UpdateChannelStatus(row.id, { status: nextStatus });
+                    notify.success({ title: `${actionText}成功` });
+                    this.onRefresh();
+                })
+                .catch(() => {});
         },
         // 删除通道
         handleDelete(row) {
-            ElMessageBox.confirm(`确定删除通道【${row.name}】？`, "提示", {
+            ElMessageBox.confirm(`确定删除通道「${row.name}」？`, "提示", {
                 type: "warning",
             })
                 .then(async () => {
                     await DeleteLoadChannel(row.id);
-                    ElMessage.success("删除成功");
+                    notify.success({ title: "删除成功" });
                     this.onRefresh();
                 })
                 .catch(() => {});
@@ -204,7 +238,6 @@ export default {
                 backend: "",
                 timeout: 3000,
                 hcinterval: 5000,
-                status: 1,
                 ca_cert: {
                     id: "",
                 },
@@ -215,37 +248,34 @@ export default {
         async submitForm() {
             this.submitLoading = true;
             try {
-                // 处理证书空值：空字符串转为null，适配后端要求
                 const submitBody = { ...this.formData };
-                if (!submitBody.ca_cert.id) {
-                    submitBody.ca_cert = null;
+                if (!submitBody.ca_cert) {
+                    submitBody.ca_cert = { id: "" };
                 }
+                if (typeof submitBody.ca_cert.id !== "string") {
+                    submitBody.ca_cert.id = submitBody.ca_cert.id ? String(submitBody.ca_cert.id) : "";
+                }
+
                 if (this.isEdit) {
-                    // 编辑更新
                     await UpdateLoadChannel(submitBody.id, submitBody);
-                    ElMessage.success("编辑成功");
+                    notify.success({ title: "编辑通道成功" });
                 } else {
-                    // 创建：剔除通道id
                     const { id, ...createPayload } = submitBody;
                     await CreateLoadChannel(createPayload);
-                    ElMessage.success("新增成功");
+                    notify.success({ title: "新增通道成功" });
                 }
                 this.dialogVisible = false;
                 this.onRefresh();
             } catch (err) {
-                ElMessage.error(err?.message || "操作失败");
+                notify.error({ title: err?.message || "操作失败" });
             } finally {
                 this.submitLoading = false;
             }
         },
     },
     created() {
-        this.$globalBus.emit("updateActivePath", "/apigw/channel");
         this.LoadChannelList(this.pageSize, this.page);
-        // 页面初始化加载CA证书下拉数据
         this.loadCaCertOptions();
     },
 };
 </script>
-
-<style scoped lang="less"></style>

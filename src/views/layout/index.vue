@@ -31,12 +31,13 @@
 
 <script>
 import AppAside from "./aside.vue";
+import { Menu } from "@element-plus/icons-vue";
 import { toLoginPage, toUserCenter } from "../../utils/common.js";
 import { logout, basicInfo } from "../../api/basic.js";
 
 export default {
     name: "LayoutIndex",
-    components: { AppAside },
+    components: { AppAside, Menu },
 
     data() {
         return {

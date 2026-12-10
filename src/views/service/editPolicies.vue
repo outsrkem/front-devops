@@ -12,6 +12,8 @@
 
 <script>
 import { EditPolicy } from "../../api";
+import { notify } from "../../utils/notify";
+
 export default {
     name: "EditPolicies",
     props: {
@@ -29,13 +31,13 @@ export default {
             const paths = { sid: this.$route.params.sid };
             EditPolicy(paths, data)
                 .then(() => {
-                    this.$notify({ title: "修改成功", duration: 2000, type: "success" });
+                    notify({ title: "修改成功", duration: 2000, type: "success" });
                     this.$parent.onRefresh();
                     this.dialogVisible = false;
                 })
                 .catch((err) => {
                     let msg = err.data;
-                    this.$notify({ title: "修改失败", duration: 5000, message: msg, type: "error" });
+                    notify({ title: "修改失败", duration: 5000, message: msg, type: "error" });
                 });
         },
         openEditPoliciesDialog() {
@@ -74,7 +76,7 @@ export default {
                 },
             };
             this.loadEditPolicy(data);
-            // this.$notify({ title: "暂不支持", duration: 5000, type: "error" });
+            // notify({ title: "暂不支持", duration: 5000, type: "error" });
         },
     },
     created() {

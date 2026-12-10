@@ -1,13 +1,10 @@
-<template>
-    <div id="app">
-        <router-view />
-    </div>
-</template>
-
-<script>
-export default {
-    name: "App",
-};
+<!-- src/App.vue -->
+<script setup>
+import zhCn from "element-plus/es/locale/lang/zh-cn";
 </script>
 
-<style></style>
+<template>
+    <el-config-provider :locale="zhCn">
+        <router-view />
+    </el-config-provider>
+</template>

@@ -31,7 +31,6 @@ export default {
         },
     },
     created() {
-        this.$globalBus.emit("updateActivePath", "/");
         this.GetbasicInfo();
     },
 };

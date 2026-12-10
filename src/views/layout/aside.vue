@@ -1,12 +1,12 @@
 <template>
     <el-aside class="aside" style="width: auto">
-        <el-menu :default-active="activePath" unique-opened>
+        <el-menu :default-active="activePath" unique-opened router>
             <el-menu-item index="/" @click="OnSwitchRoutes('/')">
                 <el-icon><House /></el-icon>
                 <template #title><span>首页</span></template>
             </el-menu-item>
 
-            <el-menu-item index="/service" @click="OnSwitchRoutes('/service')">
+            <el-menu-item index="/service">
                 <el-icon><Tickets /></el-icon>
                 <template #title><span>Service</span></template>
             </el-menu-item>
@@ -23,10 +23,10 @@
                     <el-icon><Switch /></el-icon>
                     <span>APIGW</span>
                 </template>
-                <el-menu-item index="/apigw/group" @click="OnSwitchRoutes('/apigw/group')"> API分组 </el-menu-item>
-                <el-menu-item index="/apigw/apis" @click="OnSwitchRoutes('/apigw/apis')">API管理</el-menu-item>
-                <el-menu-item index="/apigw/channel" @click="OnSwitchRoutes('/apigw/channel')">负载通道</el-menu-item>
-                <el-menu-item index="/apigw/cert" @click="OnSwitchRoutes('/apigw/cert')">通道证书</el-menu-item>
+                <el-menu-item index="/apigw/group"> API分组 </el-menu-item>
+                <el-menu-item index="/apigw/apis">API管理</el-menu-item>
+                <el-menu-item index="/apigw/channel">负载通道</el-menu-item>
+                <el-menu-item index="/apigw/cert">通道证书</el-menu-item>
             </el-sub-menu>
             <el-sub-menu index="djgl">
                 <template #title>
@@ -53,31 +53,20 @@
 </template>
 
 <script>
+import { House, Tickets, SetUp, Switch, ChatLineSquare, Memo } from "@element-plus/icons-vue";
+
 export default {
     name: "AppAside",
-    components: {},
-    props: {},
-    data() {
-        return {
-            activePath: "",
-        };
-    },
-    computed: {},
-    watch: {},
-    mounted() {},
-    methods: {
-        saveActivePath(activePath) {
-            this.activePath = activePath;
+    components: { House, Tickets, SetUp, Switch, ChatLineSquare, Memo },
+    computed: {
+        activePath() {
+            return this.$route.meta.am || this.$route.path;
         },
-        // 保存菜单激活状态
+    },
+    methods: {
         OnSwitchRoutes(activePath) {
             this.$router.push({ path: activePath });
         },
-    },
-    created() {
-        this.$globalBus.on("updateActivePath", (data) => {
-            this.activePath = data || "/";
-        });
     },
 };
 </script>

@@ -64,11 +64,13 @@
 </template>
 
 <script>
-import MyTable from "../../components/MyTable/MyTable.vue";
 import { Refresh } from "@element-plus/icons-vue";
-import { formatTime } from "@/utils/date.js";
+import MyTable from "../../components/MyTable/MyTable.vue";
+import { formatTime } from "../../utils/date.js";
 import { getService, CreateService, DeleteService } from "../../api";
 import { withDelay } from "../../utils/common.js";
+import { notify } from "../../utils/notify";
+
 export default {
     name: "ServiceIndex",
     components: {
@@ -117,25 +119,25 @@ export default {
         loadCreateService: function (data) {
             CreateService(data)
                 .then(() => {
-                    this.$notify({ title: "创建成功", duration: 2000, type: "success" });
+                    notify({ title: "创建成功", duration: 2000, type: "success" });
                     this.dialogVisible = false;
                     this.onRefresh();
                 })
                 .catch((err) => {
                     let msg = err.data;
-                    this.$notify({ title: "创建失败", duration: 5000, message: msg, type: "error" });
+                    notify({ title: "创建失败", duration: 5000, message: msg, type: "error" });
                 });
         },
         loadDeleteService: function (data) {
             DeleteService(data)
                 .then(() => {
-                    this.$notify({ title: "删除成功", duration: 2000, type: "success" });
+                    notify({ title: "删除成功", duration: 2000, type: "success" });
                     this.deleteDialog = false;
                     this.onRefresh();
                 })
                 .catch((err) => {
                     let msg = err.data;
-                    this.$notify({ title: "删除失败", duration: 5000, message: msg, type: "error" });
+                    notify({ title: "删除失败", duration: 5000, message: msg, type: "error" });
                 });
         },
         formatDate(time) {
@@ -168,13 +170,12 @@ export default {
                 let body = { service: { ids: this.deletesid } };
                 this.loadDeleteService(body);
             } else {
-                this.$notify({ title: "请完整输入正确的服务ID", duration: 5000, type: "error" });
+                notify({ title: "请完整输入正确的服务ID", duration: 5000, type: "error" });
                 return;
             }
         },
     },
     created() {
-        this.$globalBus.emit("updateActivePath", "/service");
         this.GetService();
     },
 };

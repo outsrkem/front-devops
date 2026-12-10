@@ -1,7 +1,8 @@
+<!-- src/views/apigw\group.vue -->
 <template>
     <div class="settings-container border_red" style="min-width: 1200px">
         <el-card class="box-card">
-            <div class="clearfix my_refresh">
+            <div class="my_refresh">
                 <el-space>
                     <el-button type="primary" @click="openCreateDialog">新建API分组</el-button>
                 </el-space>
@@ -26,7 +27,6 @@
             </MyTable>
             <Pagination :pageTotal="pageTotal" :pageSize="pageSize" @CurrentChange="onCurrentChange" @SizeChange="onSizeChange" />
         </el-card>
-
         <!-- 新建/编辑分组弹窗 -->
         <el-dialog v-model="dialogVisible" :title="dialogType === 'edit' ? '编辑API分组' : '新建API分组'" width="500px">
             <el-form :model="formData" :rules="formRules" ref="formRef" label-width="80px">
@@ -44,15 +44,16 @@
         </el-dialog>
     </div>
 </template>
-
 <script>
-import { ElNotification } from "element-plus";
-import MyTable from "../../components/MyTable/MyTable.vue";
+import { ElMessageBox } from "element-plus";
 import { Refresh } from "@element-plus/icons-vue";
-import Pagination from "@/components/pagination/pagination.vue";
-import { formatTime } from "@/utils/date.js";
-import { ListApiGroup, CreateGroup, DeleteGroup, UpdateGroup } from "../../api/apigw.js";
+import MyTable from "../../components/MyTable/MyTable.vue";
+import Pagination from "../../components/pagination/pagination.vue";
+import { formatTime } from "../../utils/date.js";
 import { withDelay, convertToLimitOffset } from "../../utils/common.js";
+import { notify } from "../../utils/notify";
+import { ListApiGroup, CreateGroup, DeleteGroup, UpdateGroup } from "../../api/apigw.js";
+
 export default {
     name: "ApiGroupIndex",
     components: {
@@ -126,12 +127,8 @@ export default {
             this.page = 1;
             this.LoadApiGroupList(pageSize, 1);
         },
-        handleOperate(row) {
-            console.log("当前分组", row);
-        },
         // 统一提取后端错误信息
         getErrorMessage(err, defaultMsg = "操作失败") {
-            console.log(err.data.metadata);
             return err?.data?.metadata?.message || err?.message || defaultMsg;
         },
         // 重置表单
@@ -175,28 +172,16 @@ export default {
             try {
                 if (this.dialogType === "edit") {
                     await UpdateGroup({ id: this.editingId }, this.formData);
-                    ElNotification({
-                        title: "成功",
-                        message: "编辑分组成功",
-                        type: "success",
-                    });
+                    notify.success({ title: "编辑API分组成功" });
                 } else {
                     await CreateGroup(this.formData);
-                    ElNotification({
-                        title: "成功",
-                        message: "新建分组成功",
-                        type: "success",
-                    });
+                    notify.success({ title: "新建API分组成功" });
                 }
                 this.dialogVisible = false;
                 this.onRefresh();
             } catch (err) {
                 console.error(err);
-                ElNotification({
-                    title: "失败",
-                    message: this.getErrorMessage(err, "操作失败"),
-                    type: "error",
-                });
+                notify.error({ title: this.getErrorMessage(err, "操作失败") });
             } finally {
                 this.submitLoading = false;
             }
@@ -204,7 +189,7 @@ export default {
         // 删除分组
         async handleDelete(row) {
             try {
-                await this.$confirm(`确定要删除分组「${row.name}」吗？`, "提示", {
+                await ElMessageBox.confirm(`确定要删除API分组「${row.name}」吗？`, "提示", {
                     confirmButtonText: "确定",
                     cancelButtonText: "取消",
                     type: "warning",
@@ -214,11 +199,7 @@ export default {
             }
             try {
                 await DeleteGroup({ id: row.id });
-                ElNotification({
-                    title: "成功",
-                    message: "删除成功",
-                    type: "success",
-                });
+                notify.success({ title: "删除API分组成功" });
                 // 删除后如果当前页没数据了，回退一页
                 if (this.apiGroupList.length === 1 && this.page > 1) {
                     this.page -= 1;
@@ -226,20 +207,16 @@ export default {
                 this.onRefresh();
             } catch (err) {
                 console.error(err);
-                ElNotification({
-                    title: "失败",
-                    message: this.getErrorMessage(err, "删除失败"),
-                    type: "error",
-                });
+                notify.error({ title: this.getErrorMessage(err, "删除API分组失败") });
             }
         },
     },
     created() {
-        this.$globalBus.emit("updateActivePath", "/apigw/group");
         this.LoadApiGroupList(this.pageSize, this.page);
     },
 };
 </script>
+
 <style scoped>
 .link {
     color: #409eff; /* Element Plus primary原色 */
