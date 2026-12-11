@@ -4,7 +4,7 @@
             <div class="header-left">
                 <el-space :size="10" spacer="">
                     <span style="padding-left: 160px"></span>
-                    <el-icon style="color: red; font-size: 20px"><Menu /></el-icon>
+                    <el-icon style="color: red; font-size: 20px"><icoMenu /></el-icon>
                     <span style="color: red; font-size: 17px; font-weight: 500">运维控制台 - 谨慎操作 - 保障环境安全</span>
                 </el-space>
             </div>
@@ -31,13 +31,13 @@
 
 <script>
 import AppAside from "./aside.vue";
-import { Menu } from "@element-plus/icons-vue";
+import { Menu as icoMenu } from "@element-plus/icons-vue";
 import { toLoginPage, toUserCenter } from "../../utils/common.js";
 import { logout, basicInfo } from "../../api/basic.js";
 
 export default {
     name: "LayoutIndex",
-    components: { AppAside, Menu },
+    components: { AppAside, icoMenu },
 
     data() {
         return {

@@ -20,7 +20,7 @@
             </el-menu-item>
             <el-sub-menu index="fztd">
                 <template #title>
-                    <el-icon><Switch /></el-icon>
+                    <el-icon><icoSwitch /></el-icon>
                     <span>APIGW</span>
                 </template>
                 <el-menu-item index="/apigw/group"> API分组 </el-menu-item>
@@ -53,11 +53,11 @@
 </template>
 
 <script>
-import { House, Tickets, SetUp, Switch, ChatLineSquare, Memo } from "@element-plus/icons-vue";
+import { House, Tickets, SetUp, Switch as icoSwitch, ChatLineSquare, Memo } from "@element-plus/icons-vue";
 
 export default {
     name: "AppAside",
-    components: { House, Tickets, SetUp, Switch, ChatLineSquare, Memo },
+    components: { House, Tickets, SetUp, icoSwitch, ChatLineSquare, Memo },
     computed: {
         activePath() {
             return this.$route.meta.am || this.$route.path;

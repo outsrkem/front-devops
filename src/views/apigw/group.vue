@@ -103,7 +103,7 @@ export default {
                 const res = await withDelay(() => ListApiGroup(params));
                 this.apiGroupList = res.payload.items;
                 this.pageTotal = res.payload.page_info.total;
-            } catch (err) {
+            } catch {
                 this.apiGroupList = [];
             } finally {
                 this.loading = false;

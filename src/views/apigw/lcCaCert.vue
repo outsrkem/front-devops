@@ -122,7 +122,7 @@ export default {
                 const res = await withDelay(() => ListlcCa(params));
                 this.caList = res.payload.items;
                 this.pageTotal = res.payload.page_info.total;
-            } catch (err) {
+            } catch {
                 this.caList = [];
             } finally {
                 this.loading = false;

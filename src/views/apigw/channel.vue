@@ -143,7 +143,7 @@ export default {
                 const res = await withDelay(() => ListLoadChannel(params));
                 this.channelList = res.payload.items;
                 this.pageTotal = res.payload.page_info.total;
-            } catch (err) {
+            } catch {
                 this.channelList = [];
             } finally {
                 this.loading = false;
@@ -257,11 +257,13 @@ export default {
                 }
 
                 if (this.isEdit) {
-                    await UpdateLoadChannel(submitBody.id, submitBody);
+                    const id = submitBody.id;
+                    delete submitBody.id;
+                    await UpdateLoadChannel(id, submitBody);
                     notify.success({ title: "编辑通道成功" });
                 } else {
-                    const { id, ...createPayload } = submitBody;
-                    await CreateLoadChannel(createPayload);
+                    delete submitBody.id;
+                    await CreateLoadChannel(submitBody);
                     notify.success({ title: "新增通道成功" });
                 }
                 this.dialogVisible = false;

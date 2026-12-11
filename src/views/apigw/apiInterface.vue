@@ -168,12 +168,12 @@ export default {
             // 分组选择弹窗
             groupSelectVisible: false,
             createGroupId: "",
-            //弹窗相关
+            // 弹窗相关
             dialogVisible: false,
             dialogTitle: "新建接口",
             formRef: null,
             submitLoading: false,
-            editRowId: "", //编辑时当前行ID
+            editRowId: "", // 编辑时当前行ID
             // 新建时选中的分组ID
             currentCreateGroupId: "",
             formData: {
@@ -225,7 +225,7 @@ export default {
             try {
                 const res = await ListApiGroup(convertToLimitOffset(1, 100));
                 this.groupList = res.payload.items || [];
-            } catch (err) {
+            } catch {
                 this.groupList = [];
             } finally {
                 // 默认选第一个分组；无分组则回退到 all
@@ -241,7 +241,7 @@ export default {
                 const res = await ListLoadChannel(convertToLimitOffset(1, 100));
                 const allItems = res.payload.items || [];
                 this.lcList = allItems.filter((item) => item.status === 1);
-            } catch (err) {
+            } catch {
                 this.lcList = [];
             }
         },
@@ -258,7 +258,7 @@ export default {
                 const res = await withDelay(() => ListApiInterface(groupId, params));
                 this.apiInterfaceList = res.payload.items || [];
                 this.pageTotal = res.payload.page_info.total;
-            } catch (err) {
+            } catch {
                 this.apiInterfaceList = [];
                 this.pageTotal = 0;
             } finally {

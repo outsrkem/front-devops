@@ -111,7 +111,7 @@ export default {
                 const res = await withDelay(() => getService());
                 this.serviceList = res.payload.items;
                 this.loading = false;
-            } catch (err) {
+            } catch {
                 this.serviceList = [];
                 this.loading = false;
             }
