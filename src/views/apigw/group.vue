@@ -28,7 +28,7 @@
             <Pagination :pageTotal="pageTotal" :pageSize="pageSize" @CurrentChange="onCurrentChange" @SizeChange="onSizeChange" />
         </el-card>
         <!-- 新建/编辑分组弹窗 -->
-        <el-dialog v-model="dialogVisible" :title="dialogType === 'edit' ? '编辑API分组' : '新建API分组'" width="500px">
+        <el-dialog :close-on-click-modal="false" draggable v-model="dialogVisible" :title="dialogType === 'edit' ? '编辑API分组' : '新建API分组'" width="500px">
             <el-form :model="formData" :rules="formRules" ref="formRef" label-width="80px">
                 <el-form-item label="分组名称" prop="name">
                     <el-input v-model="formData.name" placeholder="请输入分组名称" />

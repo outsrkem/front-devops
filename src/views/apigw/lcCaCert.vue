@@ -41,7 +41,13 @@
             <Pagination :pageTotal="pageTotal" :pageSize="pageSize" @CurrentChange="onCurrentChange" @SizeChange="onSizeChange" />
         </el-card>
         <!-- 新增/编辑证书弹窗 -->
-        <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑CA证书' : '新增CA证书'" width="720px" @close="resetForm">
+        <el-dialog
+            :close-on-click-modal="false"
+            draggable
+            v-model="dialogVisible"
+            :title="isEdit ? '编辑CA证书' : '新增CA证书'"
+            width="720px"
+            @close="resetForm">
             <el-form :model="formData" label-width="110px" ref="formRef">
                 <el-form-item label="证书名称" prop="name">
                     <el-input v-model="formData.name" placeholder="请输入证书名称" />

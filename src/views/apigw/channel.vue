@@ -45,7 +45,7 @@
             <Pagination :pageTotal="pageTotal" :pageSize="pageSize" @CurrentChange="onCurrentChange" @SizeChange="onSizeChange" />
         </el-card>
         <!-- 新增/编辑弹窗 -->
-        <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑通道' : '新增通道'" width="620px" @close="resetForm">
+        <el-dialog :close-on-click-modal="false" draggable v-model="dialogVisible" :title="isEdit ? '编辑通道' : '新增通道'" width="620px" @close="resetForm">
             <el-form :model="formData" label-width="140px" ref="formRef">
                 <el-form-item label="通道名称" prop="name">
                     <el-input v-model="formData.name" placeholder="请输入通道名称" />

@@ -45,7 +45,7 @@
                 </template>
             </MyTable>
         </el-card>
-        <el-dialog v-model="bindDialogVisible" title="绑定域名" width="500px" @close="resetBindForm">
+        <el-dialog :close-on-click-modal="false" draggable v-model="bindDialogVisible" title="绑定域名" width="500px" @close="resetBindForm">
             <el-form ref="bindFormRef" :model="bindForm" :rules="bindRules" label-width="100px">
                 <el-form-item label="域名" prop="name">
                     <el-input v-model="bindForm.name" placeholder="请输入域名，如 api.example.com" @input="handleNameInput" />

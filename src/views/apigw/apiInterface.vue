@@ -57,7 +57,7 @@
             <Pagination :pageTotal="pageTotal" :pageSize="pageSize" @CurrentChange="onCurrentChange" @SizeChange="onSizeChange" />
         </el-card>
         <!-- 选择分组弹窗 -->
-        <el-dialog v-model="groupSelectVisible" title="选择 API 分组" width="420px" @close="resetGroupSelect">
+        <el-dialog :close-on-click-modal="false" draggable v-model="groupSelectVisible" title="选择 API 分组" width="420px" @close="resetGroupSelect">
             <el-select v-model="createGroupId" placeholder="请选择分组" style="width: 100%">
                 <el-option v-for="item in groupList" :key="item.id" :label="item.name" :value="item.id" />
             </el-select>
@@ -67,38 +67,55 @@
             </div>
         </el-dialog>
         <!-- 新建/编辑弹窗 -->
-        <el-dialog v-model="dialogVisible" :title="dialogTitle" width="700px" @close="resetForm">
-            <el-form ref="formRef" :model="formData" label-width="120px">
+        <el-dialog :close-on-click-modal="false" draggable v-model="dialogVisible" :title="dialogTitle" width="680px" @close="resetForm" destroy-on-close>
+            <el-form ref="formRef" :model="formData" class="dialog-margin">
                 <el-form-item label="所属分组">
-                    <el-input :value="currentGroupName" disabled></el-input>
+                    <el-input :value="currentGroupName" disabled />
                 </el-form-item>
-                <el-form-item label="接口名称" prop="name">
-                    <el-input v-model="formData.name" placeholder="请输入接口名称"></el-input>
+                <el-row :gutter="20">
+                    <el-col :span="24">
+                        <el-form-item label="接口名称" prop="name">
+                            <el-input v-model="formData.name" placeholder="请输入接口名称" clearable />
+                        </el-form-item>
+                    </el-col>
+                </el-row>
+                <el-row :gutter="20">
+                    <el-col :span="12">
+                        <el-form-item label="请求方法" prop="method">
+                            <el-select v-model="formData.method" style="width: 100%">
+                                <el-option label="HEAD" value="HEAD"></el-option>
+                                <el-option label="GET" value="GET"></el-option>
+                                <el-option label="POST" value="POST"></el-option>
+                                <el-option label="PUT" value="PUT"></el-option>
+                                <el-option label="DELETE" value="DELETE"></el-option>
+                                <el-option label="PATCH" value="PATCH"></el-option>
+                                <el-option label="OPTIONS" value="OPTIONS"></el-option>
+                                <el-option label="Any" value="Any"></el-option>
+                            </el-select>
+                        </el-form-item>
+                    </el-col>
+                    <el-col :span="12">
+                        <el-form-item label="限流值QPS" prop="rate_limit">
+                            <el-input-number v-model="formData.rate_limit" :min="0" style="width: 100%" />
+                        </el-form-item>
+                    </el-col>
+                </el-row>
+
+                <el-form-item label="请求URI" prop="req_uri">
+                    <el-input v-model="formData.req_uri" placeholder="请输入请求URI" clearable />
                 </el-form-item>
-                <el-form-item label="请求协议" prop="protocol">
+
+                <el-form-item label="后端URI" prop="backend_uri">
+                    <el-input v-model="formData.backend_uri" placeholder="请输入后端URI或留空" clearable />
+                </el-form-item>
+
+                <el-form-item label="后端协议" prop="protocol">
                     <el-radio-group v-model="formData.protocol">
                         <el-radio border value="HTTP">HTTP</el-radio>
                         <el-radio border value="HTTPS">HTTPS</el-radio>
                     </el-radio-group>
                 </el-form-item>
-                <el-form-item label="请求方法" prop="method">
-                    <el-select v-model="formData.method">
-                        <el-option label="HEAD" value="HEAD"></el-option>
-                        <el-option label="GET" value="GET"></el-option>
-                        <el-option label="POST" value="POST"></el-option>
-                        <el-option label="PUT" value="PUT"></el-option>
-                        <el-option label="DELETE" value="DELETE"></el-option>
-                        <el-option label="PATCH" value="PATCH"></el-option>
-                        <el-option label="OPTIONS" value="OPTIONS"></el-option>
-                        <el-option label="Any" value="Any"></el-option>
-                    </el-select>
-                </el-form-item>
-                <el-form-item label="请求URI" prop="req_uri">
-                    <el-input v-model="formData.req_uri"></el-input>
-                </el-form-item>
-                <el-form-item label="后端URI" prop="backend_uri">
-                    <el-input v-model="formData.backend_uri" placeholder="请输入后端URI或留空"></el-input>
-                </el-form-item>
+
                 <el-form-item label="认证方式" prop="auth">
                     <el-radio-group v-model="formData.auth">
                         <el-radio border value="UIAS">UIAS</el-radio>
@@ -106,14 +123,16 @@
                         <el-radio border value="NONE">NONE</el-radio>
                     </el-radio-group>
                 </el-form-item>
+
                 <el-form-item label="匹配模式" prop="mode">
                     <el-radio-group v-model="formData.mode">
                         <el-radio border value="PREFIX">前缀匹配</el-radio>
                         <el-radio border value="EXACT">精确匹配</el-radio>
                     </el-radio-group>
                 </el-form-item>
+
                 <el-form-item label="负载通道" prop="lc_id">
-                    <el-select v-model="formData.lc_id" placeholder="请选择负载通道" style="width: 100%">
+                    <el-select v-model="formData.lc_id" placeholder="请选择负载通道" style="width: 100%" clearable filterable>
                         <el-option v-for="item in lcList" :key="item.id" :label="item.name" :value="item.id">
                             <span style="float: left">{{ item.name }}</span>
                             <span style="float: right; color: var(--el-text-color-secondary); font-size: 13px">
@@ -122,13 +141,13 @@
                         </el-option>
                     </el-select>
                 </el-form-item>
-                <el-form-item label="限流值" prop="rate_limit">
-                    <el-input-number v-model="formData.rate_limit" :min="0"></el-input-number>
-                </el-form-item>
             </el-form>
+
             <template #footer>
-                <el-button @click="dialogVisible = false">取消</el-button>
-                <el-button type="primary" @click="submitForm" :loading="submitLoading">确定</el-button>
+                <div class="dialog-margin">
+                    <el-button @click="dialogVisible = false">取消</el-button>
+                    <el-button type="primary" @click="submitForm" :loading="submitLoading">确定</el-button>
+                </div>
             </template>
         </el-dialog>
     </div>
@@ -465,5 +484,8 @@ export default {
 }
 .dot-gray {
     background-color: #86909c;
+}
+.dialog-margin {
+    padding: 0 30px;
 }
 </style>
