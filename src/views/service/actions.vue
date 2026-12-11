@@ -27,7 +27,7 @@
         <Pagination :pageTotal="pageTotal" :pageSize="pageSize" @CurrentChange="onCurrentChange" @SizeChange="onSizeChange"> </Pagination>
 
         <el-dialog v-model="dialogVisible" title="创建Action" width="500" :close-on-click-modal="false" draggable destroy-on-close>
-            <el-input v-model="actionsText" style="width: 100%" :rows="20" type="textarea" :placeholder="placeholder" />
+            <el-input class="action-textarea" v-model="actionsText" style="width: 100%" :rows="20" type="textarea" :placeholder="placeholder" />
             <div style="display: flex; justify-content: flex-end; align-items: center; margin-top: 18px">
                 <el-button @click="dialogVisible = false">取消</el-button>
                 <el-button type="primary" @click="onSubmit">确定</el-button>
@@ -78,6 +78,16 @@ export default {
     setup() {
         return { Refresh };
     },
+    computed: {
+        placeholder() {
+            try {
+                const parsed = JSON.parse(this.sampleActionData);
+                return JSON.stringify(parsed, null, 2);
+            } catch {
+                return this.sampleActionData;
+            }
+        },
+    },
     data() {
         return {
             serviceList: [],
@@ -86,7 +96,7 @@ export default {
             pageSize: 10,
             page: 1,
             dialogVisible: false,
-            placeholder: '[{"actionInfo":{"action":"uias:users:listAccount","actionGroup":"ListOnly","description":"查询用户列表","status":"enabled"}}]',
+            sampleActionData: '[{"actionInfo":{"action":"uias:user:listAccount","actionGroup":"ListOnly","description":"查询用户列表","status":"enabled"}}]',
             actionsText: "",
             deleteDialog: false,
             deleteActionData: [],
@@ -214,5 +224,23 @@ export default {
 }
 .disabled {
     background-color: #ffb700;
+}
+
+// Prompt text placeholder style
+.action-textarea {
+    :deep(.el-textarea__inner) {
+        &::placeholder {
+            white-space: pre-wrap;
+            font-family: Consolas, Monaco, monospace;
+            line-height: 1.6;
+        }
+    }
+}
+
+// json input box style
+:deep(.el-textarea__inner) {
+    font-family: "JetBrains Mono", "Fira Code", Consolas, Monaco, "Courier New", monospace;
+    font-size: 13px;
+    line-height: 1.6;
 }
 </style>
