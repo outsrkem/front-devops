@@ -205,30 +205,40 @@ export default {
             this.dialogVisible = true;
         },
         // 启用/停用通道
-        handleToggleStatus(row) {
+        async handleToggleStatus(row) {
             const nextStatus = row.status === 1 ? 0 : 1;
             const actionText = nextStatus === 1 ? "启用" : "停用";
-            ElMessageBox.confirm(`确定${actionText}通道「${row.name}」？`, "提示", {
-                type: "warning",
-            })
-                .then(async () => {
-                    await UpdateChannelStatus(row.id, { status: nextStatus });
-                    notify.success({ title: `${actionText}成功` });
-                    this.onRefresh();
-                })
-                .catch(() => {});
+            try {
+                await ElMessageBox.confirm(`确定${actionText}通道「${row.name}」？`, "提示", {
+                    type: "warning",
+                });
+            } catch {
+                return;
+            }
+            try {
+                await UpdateChannelStatus(row.id, { status: nextStatus });
+                notify.success({ title: `${actionText}成功` });
+                this.onRefresh();
+            } catch (err) {
+                notify.error({ title: "操作失败", message: err?.message || err });
+            }
         },
         // 删除通道
-        handleDelete(row) {
-            ElMessageBox.confirm(`确定删除通道「${row.name}」？`, "提示", {
-                type: "warning",
-            })
-                .then(async () => {
-                    await DeleteLoadChannel(row.id);
-                    notify.success({ title: "删除成功" });
-                    this.onRefresh();
-                })
-                .catch(() => {});
+        async handleDelete(row) {
+            try {
+                await ElMessageBox.confirm(`确定删除通道「${row.name}」？`, "提示", {
+                    type: "warning",
+                });
+            } catch {
+                return;
+            }
+            try {
+                await DeleteLoadChannel(row.id);
+                notify.success({ title: "删除成功" });
+                this.onRefresh();
+            } catch (err) {
+                notify.error({ title: "操作失败", message: err?.message || err });
+            }
         },
         // 重置表单
         resetForm() {
@@ -269,7 +279,7 @@ export default {
                 this.dialogVisible = false;
                 this.onRefresh();
             } catch (err) {
-                notify.error({ title: err?.message || "操作失败" });
+                notify.error({ title: "操作失败", message: err?.message || err });
             } finally {
                 this.submitLoading = false;
             }
